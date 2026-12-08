@@ -4,6 +4,7 @@
 
 ### Added
 
+- Bulkhead recognizes Kimi CLI / Kimi Code CLI sessions in status and session ownership checks.
 - Bulkhead recognizes Kilo Code CLI sessions in status and session ownership checks.
 
 ## 0.5.3 - 2026-11-30

@@ -10,8 +10,16 @@ const path = require('path')
 const RUNTIME = /^(?:node|bun)(?:\.exe)?$/i
 const PYTHON = /^python(?:\d+(?:\.\d+)?)?(?:\.exe)?$/i
 const AIDER = /^aider(?:\.exe)?$/i
+const KIMI = /^kimi(?:-cli)?(?:\.exe)?$/i
 const COMMAND_WORD = /^\s*(?:"([^"]+)"|'([^']+)'|(\S+))/
 const nameIs = (p, re) => re.test(p.name || '') || re.test(basename(p.cmd))
+
+function pythonScript(p, binRe, moduleName) {
+  if (!PYTHON.test(p.name || '')) return false
+  const args = (p.cmd || '').replace(COMMAND_WORD, '')
+  // flag-only interpreter options may come first: python3 -u -m <mod>, python -X utf8 -m <mod>
+  return binRe.test(basename(args)) || new RegExp(`^\\s*(?:(?:-[bBdEiIOqsSuv]+|-X\\s+\\S+|-W\\s+\\S+)\\s+)*-m\\s+(?:${moduleName}|"${moduleName}"|'${moduleName}')(?=\\s|$)`).test(args)
+}
 
 function basename(cmd) {
   const first = COMMAND_WORD.exec(cmd || '')
@@ -107,14 +115,15 @@ const AGENTS = {
   aider: {
     label: 'Aider',
     // Python console scripts show the interpreter first on some platforms.
-    match(p) {
-      if (nameIs(p, AIDER)) return true
-      if (!PYTHON.test(p.name || '')) return false
-      const args = (p.cmd || '').replace(COMMAND_WORD, '')
-      // flag-only interpreter options may come first: python3 -u -m aider, python -X utf8 -m aider
-      return AIDER.test(basename(args)) || /^\s*(?:(?:-[bBdEiIOqsSuv]+|-X\s+\S+|-W\s+\S+)\s+)*-m\s+(?:aider|"aider"|'aider')(?=\s|$)/.test(args)
-    },
+    match: p => nameIs(p, AIDER) || pythonScript(p, AIDER, 'aider'),
     dirs: ['.aider', '.aider.conf.yml', '.local/bin/aider', '.local/bin/aider.exe'],
+  },
+  kimi: {
+    label: 'Kimi Code',
+    // modern @moonshot-ai/kimi-code runs via Node/SEA (`kimi`); legacy kimi-cli is a Python console script (`kimi` / `kimi-cli`) or `python -m kimi_cli`
+    match: p => nameIs(p, KIMI) || (RUNTIME.test(p.name) && (/@moonshot-ai[\\/]kimi-code[\\/]/.test(p.cmd) || script('kimi').test(p.cmd))) || pythonScript(p, KIMI, 'kimi_cli'),
+    dirs: ['.kimi-code', '.kimi'],
+    homeEnv: ['KIMI_CODE_HOME', 'KIMI_SHARE_DIR'],
   },
 }
 
@@ -137,8 +146,9 @@ function installedAgents(home = os.homedir(), exists = fs.existsSync, env = proc
   const xdg = env.XDG_CONFIG_HOME
   return NAMES.filter(name => {
     const a = AGENTS[name]
-    // CODEX_HOME and COPILOT_HOME move the whole config folder somewhere else
-    if (a.homeEnv && env[a.homeEnv] && exists(env[a.homeEnv])) return true
+    // CODEX_HOME, COPILOT_HOME, KIMI_CODE_HOME etc. move the whole config folder somewhere else
+    const envs = Array.isArray(a.homeEnv) ? a.homeEnv : a.homeEnv ? [a.homeEnv] : []
+    if (envs.some(k => env[k] && exists(env[k]))) return true
     return a.dirs.some(d => exists(path.join(home, d)) || (xdg && d.startsWith('.config/') && exists(path.join(xdg, d.slice(8)))))
   })
 }

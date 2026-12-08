@@ -95,6 +95,20 @@ const SHAPES = {
     proc(1, 0, 'python.exe', 'python.exe -X utf8 -m aider --model example'),
     proc(1, 0, 'aider.exe', '"C:\\Users\\dev\\AppData\\Local\\Programs\\Python\\Python312\\Scripts\\aider.exe"'),
   ],
+  kimi: [
+    proc(1, 0, 'kimi', '/home/dev/.local/bin/kimi'),
+    proc(1, 0, 'kimi.exe', '"C:\\Users\\dev\\.local\\bin\\kimi.exe"'),
+    proc(1, 0, 'kimi-cli', '/home/dev/.local/bin/kimi-cli'),
+    proc(1, 0, 'kimi-cli.exe', '"C:\\Users\\dev\\AppData\\Local\\Programs\\Python\\Python312\\Scripts\\kimi-cli.exe"'),
+    proc(1, 0, 'node', 'node /usr/local/lib/node_modules/@moonshot-ai/kimi-code/dist/main.mjs'),
+    proc(1, 0, 'node', 'node /opt/homebrew/bin/kimi'),
+    proc(1, 0, 'node.exe', '"C:\\Program Files\\nodejs\\node.exe" "C:\\Users\\dev\\AppData\\Roaming\\npm\\node_modules\\@moonshot-ai\\kimi-code\\dist\\main.mjs"'),
+    proc(1, 0, 'python3.12', '/home/dev/.local/share/uv/tools/kimi-cli/bin/python3.12 /home/dev/.local/bin/kimi'),
+    proc(1, 0, 'python3', '/usr/local/bin/python3 /usr/local/bin/kimi-cli'),
+    proc(1, 0, 'python3', 'python3 -m kimi_cli'),
+    proc(1, 0, 'python3', 'python3 -u -m kimi_cli'),
+    proc(1, 0, 'python.exe', 'python.exe -X utf8 -m kimi_cli'),
+  ],
 }
 
 test('recognizes each agent CLI as the process the platform shows', () => {
@@ -132,6 +146,13 @@ test('leaves look-alikes alone', () => {
     proc(1, 0, 'python3', 'python3 pi.py'),
     proc(1, 0, 'kilocode-helper', 'kilocode-helper --serve'),
     proc(1, 0, 'node', 'node /home/dev/kilo-tools/index.js'),
+    proc(1, 0, 'kimi-helper', 'kimi-helper --serve'),
+    proc(1, 0, 'vim', 'vim kimi.md'),
+    proc(1, 0, 'node', 'node /home/dev/app/kimi-utils.js'),
+    proc(1, 0, 'python3', 'python3 /home/dev/kimi-tools.py'),
+    proc(1, 0, 'python3', 'python3 -m pytest tests/test_kimi_cli.py'),
+    proc(1, 0, 'python3', 'python3 -m kimi_cli_tools'),
+    proc(1, 0, 'python3', 'python3 /home/dev/app.py /home/dev/.local/bin/kimi'),
   ]) assert.strictEqual(agentOf(p), null, p.cmd)
   assert.strictEqual(agentOf(null), null)
 })
@@ -140,6 +161,7 @@ test('labels', () => {
   assert.strictEqual(agentLabel('codex'), 'Codex')
   assert.strictEqual(agentLabel('pi'), 'Pi')
   assert.strictEqual(agentLabel('qwen'), 'Qwen Code')
+  assert.strictEqual(agentLabel('kimi'), 'Kimi Code')
   assert.strictEqual(agentLabel('claude'), 'Claude')
   assert.strictEqual(agentLabel(undefined), 'Claude')
   assert.strictEqual(agentLabel('newagent'), 'newagent')
@@ -164,6 +186,10 @@ test('an agent is installed when its folder exists, also under XDG_CONFIG_HOME',
   assert.deepStrictEqual(installedAgents(home, has(['/home/dev/.config/kilo']), {}), ['kilo'])
   assert.deepStrictEqual(installedAgents(home, has(['/home/dev/.local/share/kilo']), {}), ['kilo'])
   assert.deepStrictEqual(installedAgents(home, has(['/xdg/kilo']), { XDG_CONFIG_HOME: '/xdg' }), ['kilo'])
+  assert.deepStrictEqual(installedAgents(home, has(['/home/dev/.kimi-code']), {}), ['kimi'])
+  assert.deepStrictEqual(installedAgents(home, has(['/home/dev/.kimi']), {}), ['kimi'])
+  assert.deepStrictEqual(installedAgents(home, has(['/work/kimi-code']), { KIMI_CODE_HOME: '/work/kimi-code' }), ['kimi'])
+  assert.deepStrictEqual(installedAgents(home, has(['/work/kimi-share']), { KIMI_SHARE_DIR: '/work/kimi-share' }), ['kimi'])
 })
 
 test('a launcher and the program it starts are one session, at the outer process', () => {
